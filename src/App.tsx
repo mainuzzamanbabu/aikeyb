@@ -1,9 +1,5 @@
-import React, { useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Provider as PaperProvider, MD3LightTheme } from 'react-native-paper';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StatusBar } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, StatusBar } from 'react-native';
 
 import HomeScreen from './screens/HomeScreen';
 import SettingsScreen from './screens/SettingsScreen';
@@ -16,27 +12,11 @@ import { StorageService } from './services/StorageService';
 import { debounce } from './utils/debounce';
 import { shouldProcessText } from './utils/textProcessors';
 
-export type RootStackParamList = {
-  Onboarding: undefined;
-  Home: undefined;
-  Settings: undefined;
-};
-
-const Stack = createNativeStackNavigator<RootStackParamList>();
-
-// Custom theme
-const theme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    primary: '#6200EE',
-    secondary: '#03DAC6',
-  },
-};
+type Screen = 'Onboarding' | 'Home' | 'Settings';
 
 const App = () => {
   const { autoCorrectEnabled } = useConfigStore();
-  const [initialRoute, setInitialRoute] = React.useState<'Onboarding' | 'Home'>('Onboarding');
+  const [currentScreen, setCurrentScreen] = useState<Screen>('Onboarding');
   
   useEffect(() => {
     initializeApp();
@@ -53,7 +33,7 @@ const App = () => {
     
     // Load settings
     const onboardingCompleted = StorageService.isOnboardingCompleted();
-    setInitialRoute(onboardingCompleted ? 'Home' : 'Onboarding');
+    setCurrentScreen(onboardingCompleted ? 'Home' : 'Onboarding');
     
     // Load saved configurations
     const autoCorrect = StorageService.getAutoCorrectEnabled();
@@ -109,47 +89,41 @@ const App = () => {
       console.error('Auto-correct error:', error);
     }
   };
+
+  const navigation = {
+    navigate: (screen: string) => {
+      setCurrentScreen(screen as Screen);
+    },
+    goBack: () => {
+      setCurrentScreen('Home');
+    },
+  };
+  
+  const renderScreen = () => {
+    switch (currentScreen) {
+      case 'Onboarding':
+        return <OnboardingScreen navigation={navigation as any} />;
+      case 'Settings':
+        return <SettingsScreen navigation={navigation as any} />;
+      case 'Home':
+      default:
+        return <HomeScreen navigation={navigation as any} />;
+    }
+  };
   
   return (
-    <SafeAreaProvider>
-      <PaperProvider theme={theme}>
-        <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-        <NavigationContainer>
-          <Stack.Navigator 
-            initialRouteName={initialRoute}
-            screenOptions={{
-              headerStyle: {
-                backgroundColor: '#6200EE',
-              },
-              headerTintColor: '#fff',
-              headerTitleStyle: {
-                fontWeight: 'bold',
-              },
-            }}
-          >
-            <Stack.Screen 
-              name="Onboarding" 
-              component={OnboardingScreen}
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen 
-              name="Home" 
-              component={HomeScreen}
-              options={{ 
-                title: 'AI Keyboard Assistant',
-                headerRight: () => null,
-              }}
-            />
-            <Stack.Screen 
-              name="Settings" 
-              component={SettingsScreen}
-              options={{ title: 'Settings' }}
-            />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </PaperProvider>
-    </SafeAreaProvider>
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      {renderScreen()}
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+});
 
 export default App;

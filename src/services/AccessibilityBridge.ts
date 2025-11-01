@@ -10,10 +10,22 @@ interface AccessibilityBridgeNative {
 
 const { AccessibilityBridge: Bridge } = NativeModules as { AccessibilityBridge: AccessibilityBridgeNative };
 
+// Mock implementation for development
+const MockBridge: AccessibilityBridgeNative = {
+  checkServiceEnabled: async () => false,
+  modifyText: async () => {},
+  openAccessibilitySettings: () => {
+    console.log('Mock: Would open accessibility settings');
+  },
+  requestOverlayPermission: async () => false,
+  checkOverlayPermission: async () => false,
+};
+
 if (!Bridge) {
-  console.warn('AccessibilityBridge native module not found. Make sure it is properly linked.');
+  console.warn('AccessibilityBridge native module not found. Using mock implementation.');
 }
 
+const ActiveBridge = Bridge || MockBridge;
 const eventEmitter = Bridge ? new NativeEventEmitter(NativeModules.AccessibilityBridge) : null;
 
 export interface TextChangedEvent {
@@ -36,13 +48,8 @@ class AccessibilityBridgeService {
    * Check if accessibility service is enabled
    */
   async checkServiceEnabled(): Promise<boolean> {
-    if (!Bridge) {
-      console.warn('AccessibilityBridge not available');
-      return false;
-    }
-    
     try {
-      return await Bridge.checkServiceEnabled();
+      return await ActiveBridge.checkServiceEnabled();
     } catch (error) {
       console.error('Failed to check service status:', error);
       return false;
@@ -53,13 +60,8 @@ class AccessibilityBridgeService {
    * Modify text in the currently focused text field
    */
   async modifyText(viewId: string, text: string): Promise<boolean> {
-    if (!Bridge) {
-      console.warn('AccessibilityBridge not available');
-      return false;
-    }
-    
     try {
-      await Bridge.modifyText(viewId, text);
+      await ActiveBridge.modifyText(viewId, text);
       return true;
     } catch (error) {
       console.error('Failed to modify text:', error);
@@ -71,13 +73,8 @@ class AccessibilityBridgeService {
    * Open Android accessibility settings
    */
   openAccessibilitySettings(): void {
-    if (!Bridge) {
-      console.warn('AccessibilityBridge not available');
-      return;
-    }
-    
     try {
-      Bridge.openAccessibilitySettings();
+      ActiveBridge.openAccessibilitySettings();
     } catch (error) {
       console.error('Failed to open accessibility settings:', error);
     }
@@ -87,10 +84,8 @@ class AccessibilityBridgeService {
    * Check if overlay permission is granted
    */
   async checkOverlayPermission(): Promise<boolean> {
-    if (!Bridge) return false;
-    
     try {
-      return await Bridge.checkOverlayPermission();
+      return await ActiveBridge.checkOverlayPermission();
     } catch (error) {
       console.error('Failed to check overlay permission:', error);
       return false;
@@ -101,10 +96,8 @@ class AccessibilityBridgeService {
    * Request overlay permission
    */
   async requestOverlayPermission(): Promise<boolean> {
-    if (!Bridge) return false;
-    
     try {
-      return await Bridge.requestOverlayPermission();
+      return await ActiveBridge.requestOverlayPermission();
     } catch (error) {
       console.error('Failed to request overlay permission:', error);
       return false;

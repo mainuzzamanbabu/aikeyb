@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert, SafeAreaView } from 'react-native';
 import { Button, Card, Switch, Text, TextInput, ActivityIndicator } from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccessibilityBridge } from '../services/AccessibilityBridge';
 import { GeminiService } from '../services/GeminiService';
 import { useConfigStore } from '../store/useConfigStore';

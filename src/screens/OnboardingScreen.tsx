@@ -5,9 +5,9 @@ import {
   StyleSheet,
   ScrollView,
   Dimensions,
+  SafeAreaView,
 } from 'react-native';
 import { Button, Surface } from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccessibilityBridge } from '../services/AccessibilityBridge';
 import { StorageService } from '../services/StorageService';
 
@@ -63,16 +63,20 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
 
   const handleSkip = () => {
     StorageService.setOnboardingCompleted(true);
-    navigation.replace('Home');
+    navigation.navigate('Home');
   };
 
   const handleEnableService = async () => {
-    AccessibilityBridge.openAccessibilitySettings();
+    try {
+      AccessibilityBridge.openAccessibilitySettings();
+    } catch (error) {
+      console.warn('Could not open accessibility settings:', error);
+    }
     StorageService.setOnboardingCompleted(true);
     
     // Navigate to home after a short delay
     setTimeout(() => {
-      navigation.replace('Home');
+      navigation.navigate('Home');
     }, 1000);
   };
 
